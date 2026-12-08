@@ -1,87 +1,191 @@
 import json
-try:
-    with open("/tmp/inventario_pc.json","r",encoding="utf-8") as archivo:
-        productos = json.load(archivo)
-except (FileNotFoundError, json.JSONDecodeError):
-    productos = []
-  
-def mostrar_menu():
-    print("1. Registrar nuevo producto")
-    print("2. Ver inventario y valor total")
-    print("3. Buscar producto por nombre")
-    print("4. Salir")
+
+ARCHIVO = "/tmp/ordenes_taller.json"
+
+def cargar_ordenes():
+    try:
+        with open(ARCHIVO,"r",encoding="utf-8") as f:
+            datos = json.load(f)
+            return datos if isinstance(datos,list) else []
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+
+def guardar_ordenes(ordenes):
+    with open(ARCHIVO,"w",encoding="utf-8") as f:
+        json.dump(ordenes, f, indent=4, ensure_ascii=False)
+
 def pedir_texto(mensaje):
     while True:
         texto = input(mensaje).strip()
         if texto == "":
-            print("⚠️ El campo no puede estar vacío")
+            print("El campo no puede estar vacío")
         else:
             return texto
-def pedir_precio(mensaje):
+
+def pedir_float_positivo(mensaje):
     while True:
         try:
             valor = float(input(mensaje))
             if valor > 0:
-                return valor
+                return valor 
             else:
-                print("⚠️ Error: El número debe ser mayor a 0")
+                print("El monto debe ser mayor a 0")
         except ValueError:
-            print("⚠️ Error ingresé un precio válido (ej.12.50")
-def pedir_entero(mensaje):
+            print("⚠️Error⚠️: Ingrese una cantidad válida")
+
+def pedir_float_no_negativo(mensaje):
     while True:
         try:
-            valor = int(input(mensaje))
-            if valor > 0:
-                return valor
+            valor = float(input(mensaje))
+            if valor >=0:
+                return valor 
             else:
-                print("⚠️Error: La cantidad debe ser mayor a 0")
+                print("El monto no puede ser negativo (0 o más")
         except ValueError:
-            print("⚠️ Error: ingresa una cantidad entera válida (sin decimales)")
-while True:
-    mostrar_menu()
-    opcion = input("Elija una opcion (1,2,3 o 4):\n").strip()
-    if opcion == "1":
-        nombre = pedir_texto("Ingresa el nombre del nuevo producto:\n")
-        precio = pedir_precio("Ingrese el precio del producto:\n")
-        stock = pedir_entero("Ingrese la cantidad en stock:\n")
-        producto = {"nombre": nombre,"precio": precio,"stock": stock}
-        productos.append(producto)
-        print(f"productos|nombre: {nombre}|precio:{precio}|stock:{stock} guardados correctamente")
-        with open("/tmp/inventario_pc.json","w",encoding="utf-8") as archivo:
-            json.dump(productos,archivo,indent=4,ensure_ascii = False)
-    elif opcion == "2":
-        if len(productos) == 0:
-            print("Aún no ahí productos agregados")
-        else:
-            print("\n--- RESUMEN DE INVENTARIO Y VALOR TOTAL ---")
-            total_general = 0.0
-        for producto in productos:
-            subtotal = producto['precio'] * producto['stock']
-            print(f"nombre: {producto['nombre']}| precio:{producto['precio']:.2f}| stock: ${producto['stock']}| subtotal: ${subtotal:.2f}")
-            total_general += subtotal
-        print(f"Valor total del inventario: {total_general:.2f}")
-    elif opcion == "3":
-        busqueda = pedir_texto("Ingresa el nombre del producto a buscar:\n").lower()
-        encontrado = False
-        for producto in productos:
-            if busqueda in producto["nombre"].lower():
-                print(f"Encontrado: {producto['nombre']}| precio: ${producto['precio']:.2f}| stock: {producto['stock']}")
-                encontrado = True
-        if not encontrado:
-            print("No se encontró ningún producto con ese nombre")
-    elif opcion == "4":
-        print("¡Hasta luego! Inventario guardado en /tmp/inventario_pc.json ")
-        break
-    else:
-        print("⚠️ Opcion no válida. Elije 1,2,3 o 4")
-       
-            
-      
-            
-        
-      
-        
-          
-      
-          
+            print("⚠️Error⚠️: Ingrese un número válido")
 
+def pedir_tipo_servicio():
+    while True:
+        print("\n1. PC")
+        print("2. Vehículo")
+        opcion = input("Elige una opcion (1-2):\n").strip()
+        if opcion == "1":
+            return "PC"
+        elif opcion == "2":
+            return "Vehículo"
+        else:
+            print("⚠️ Opción inválida. Elige 1 para pc y 2 para vehiculo ")
+
+ordenes = cargar_ordenes()
+
+while True:
+    print("\n1. Registrar nueva orden")
+    print("2. Listar órdenes")
+    print("3. Actualizar estado de orden")
+    print("4. Editar costos de orden abierta")
+    print("5. Buscar o filtrar ordenes")
+    print("6. Salir")
+    opcion = input("Elige una opcion (1-6):\n").strip()
+
+    if opcion == "1":
+        cliente = pedir_texto("Ingrese el nombre del cliente:\n")
+        tipo = pedir_tipo_servicio()
+        equipo = pedir_texto("Ingrese el equipo o vehículo (ej: Laptop ASUS / Chevrolet salir):\n")
+        diagnostico = pedir_texto("Ingrese el diagnostico o falla reportada:\n")
+        costo_repuestos = pedir_float_no_negativo("Ingrese el costo de respuesto ($):\n")
+        costo_mano_obra = pedir_float_positivo("Ingrese el costo de mano de obra ($):\n")
+        item = {"cliente":cliente, "tipo":tipo, "equipo":equipo, "diagnostico": diagnostico, "costo_repuestos": costo_repuestos, "costo_mano_obra":costo_mano_obra, "estado":"pendiente"}
+        ordenes.append(item)
+        guardar_ordenes(ordenes)
+        print("Las ordenes se han guardado exitosamente en el sistema")
+
+    elif opcion == "2":
+        if len(ordenes) == 0:
+            print("No hay ordenes de trabajo registradas")
+        else:
+            for i, orden in enumerate(ordenes, start=1):
+                total = orden["costo_repuestos"] + orden["costo_mano_obra"]
+                print(f"{i}. {orden['estado']} | cliente:{orden['cliente']} |tipo: {orden['tipo']} | equipo: {orden['equipo']} | diagnostico: {orden['diagnostico']} |costo_repuestos: ${orden['costo_repuestos']:.2f} |costo_mano_obra: ${orden['costo_mano_obra']:.2f}")
+                print(f"Total: ${total:.2f}")
+    elif opcion == "3":
+        if len(ordenes) == 0:
+            print("No hay ordenes de trabajo registradas")
+        else:
+            for i, orden in enumerate(ordenes, start=1):
+                print(f"{i}. {orden['estado']} |{orden['cliente']} |{orden['tipo']} |{orden['equipo']} |{orden['diagnostico']} |${orden['costo_repuestos']:.2f} |${orden['costo_mano_obra']:.2f}") 
+            try:
+                num = int(input("Ingrese el número de la orden a elegir:\n"))
+                if 1 <= num <= len(ordenes):
+                    print("Opcion 1:pendiente | opcion 2:en proceso | opcion 3:entregado")
+                    nuevo = input("Elige una opcion (1-3):\n").strip()
+                    if nuevo == "1":
+                        ordenes[num - 1]["estado"] = "pendiente"
+                        guardar_ordenes(ordenes)
+                        print("Se ah guardado el cambio")
+                    elif nuevo == "2":
+                        ordenes[num - 1]["estado"] = "en proceso"
+                        guardar_ordenes(ordenes)
+                        print("Se ah guardado el cambio")
+                    elif nuevo == "3":
+                        ordenes[num - 1]["estado"] = "entregado"
+                        guardar_ordenes(ordenes)
+                        print("Se ah guardado el cambio")
+                    else:
+                        print("Opcion de estado inválida")
+
+                else:
+                    print("Numero de orden fuera de rango")
+            except ValueError:
+                print("⚠️Error⚠️: Debes ingresar un número entero válido")
+
+    elif opcion == "4":
+        if len(ordenes) == 0:
+            print("No hay ordenes de trabajo registradas")
+        else:
+            for i, orden in enumerate(ordenes, start=1):
+                print(f"{i}. {orden['estado']} |{orden['cliente']} |{orden['tipo']} |{orden['equipo']} |{orden['diagnostico']} |${orden['costo_repuestos']:.2f} |${orden['costo_mano_obra']:.2f}") 
+            try:
+                num = int(input("Ingrese el número de la orden a elegir:\n"))
+                if 1 <= num <= len(ordenes):
+                    orden = ordenes[num - 1]
+                    if orden["estado"] == "entregado": 
+                        print("Esta orden ya fue entregada y cerrada: no se pueden editar sus costos")
+                    else:
+                        print("1. Editar costo de respuestos")
+                        print("2. Editar costo de mano de obra")
+                        print("3. Editar ambos")
+                        sub_opcion = input("Elige una opcion (1-3):\n").strip()
+                        if sub_opcion == "1":
+                            nuevo_respuesto = pedir_float_no_negativo("Nuevo costo de respuesto ($0 si no aplica):\n")
+                            orden["costo_respuestos"] = nuevo_respuesto
+                            guardar_ordenes(ordenes)
+                            print("Costo de respuestos actualizado correctamente")
+                        elif sub_opcion == "2":
+                            costo_mano_obra = pedir_float_positivo("Nuevo costo de mano de obra:\n")
+                            orden["costo_mano_obra"] = costo_mano_obra
+                            guardar_ordenes(ordenes)
+                            print("Costo de mano de obra actualizado correctamente")
+                        elif sub_opcion == "3":
+                            nuevo_respuesto = pedir_float_no_negativo("Nuevo costo de respuesto ($0 si no aplica):\n")
+                            costo_mano_obra = pedir_float_positivo("Nuevo costo de mano de obra:\n")
+                            orden["costo_respuestos"] = nuevo_respuesto
+                            orden["costo_mano_obra"] = costo_mano_obra
+                            guardar_ordenes(ordenes)
+                            print("Costos actualizados correctamente")            
+                        else:
+                            print("Opcion inválida. No se registraron cambios")
+                else:
+                    print("Numero fuera de rango")
+            except ValueError:
+                print("Error: Entrada inválida. Debes ingresar un número")
+    elif opcion == "5":
+        if len(ordenes) == 0:
+            print("No hay ordenes de trabajo registradas")
+        else:
+            busqueda = input("Ingresa el nombre del cliente a buscar:\n").strip().lower()
+            encontrado = False
+            for i, orden in enumerate(ordenes, start=1):
+                if busqueda in orden["cliente"].lower():
+                    total = orden["costo_repuestos"] + orden["costo_mano_obra"]
+                    print(f"{i}. {orden['estado']} | cliente:{orden['cliente']} |tipo: {orden['tipo']} | equipo: {orden['equipo']} | diagnostico: {orden['diagnostico']} |costo_repuesto: ${orden['costo_repuestos']:.2f} |costo_mano_obra: ${orden['costo_mano_obra']:.2f}")
+                print(f"Total: ${total:.2f}")
+                encontrado = True
+            if not encontrado:
+                print("No se encontro ningún cliente con ese nombre")
+    elif opcion == "6":
+        break     
+    else:
+        print("Opción inválida. Elige entre 1 y 6.")
+    
+                              
+
+
+
+
+
+
+
+
+
+
+  
