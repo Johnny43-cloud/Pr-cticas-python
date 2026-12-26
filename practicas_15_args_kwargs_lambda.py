@@ -35,5 +35,5 @@ mostrar_fichas(cliente="juan", equipo="auriculares", ciudad="cuenca")
 # Bloque 3: aplicar_descuento (lambda)
 # Crea una funcion corta de una sola linea que quita el 10 % al precio
 # Llama a aplicar_descuento dentro del f-string y muestra el precio final
-aplicar_descuento = lambda precio: precio * 0.10
+aplicar_descuento = lambda precio: precio * 0.9
 print(f"Aplicar descuento: {aplicar_descuento(100)}")
