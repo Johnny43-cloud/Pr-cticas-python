@@ -16,7 +16,7 @@ class OrdenTaller:
     def resumen(self):
         return f"cliente: {self.cliente}, {self.equipo}: {self.costo}"
     def aplicar_descuento(self, porcentaje):
-        self.costo*= (100 - porcentaje) / 100
+        self.costo *= (100 - porcentaje) / 100
 objeto1 = OrdenTaller(cliente="Juan" , equipo="ventilador" , costo=15)
 objeto1.aplicar_descuento(10)
 objeto2 = OrdenTaller(cliente="jose" , equipo="Playstation5" , costo=600)
