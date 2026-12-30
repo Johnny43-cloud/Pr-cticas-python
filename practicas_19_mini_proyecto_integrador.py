@@ -26,7 +26,7 @@ ordenes[0].aplicar_descuento(10)
 validas = [o.resumen() for o in ordenes if o.estado in estados_validos]
 print(validas)
 print(datetime.now().strftime("%Y-%m-%d %H:%M"))
-print(Path("practicas_19_integrador.py").name)
+print(Path("practicas_19_mini_proyecto_integrador.py").name)
 
 
 
